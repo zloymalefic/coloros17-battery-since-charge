@@ -32,5 +32,5 @@ find build/classes -name '*.class' -print0 | xargs -0 "$tools/d8" --release --mi
 
 sed "s/@VERSION@/$version/; s/@CODE@/$code/" module/module.prop.in > build/zip/module.prop
 cp module/*.sh build/zip/
-(cd build/zip && zip -qr9 "../battery-since-charge-v$version.zip" .)
+(cd build/zip && zip -qr9 "../coloros17-battery-since-charge-v$version.zip" .)
 sha256sum build/*.zip

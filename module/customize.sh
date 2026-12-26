@@ -1,3 +1,4 @@
+ui_print "- This module is only for ColorOS 17"
 [ "$ARCH" = "arm64" ] || abort "! Only arm64 is supported"
 [ "$API" -ge 37 ] || abort "! Android 17 (API 37) is required, found $API"
 if [ ! -d /data/adb/modules/zygisksu ] && [ ! -d /data/adb/modules_update/zygisksu ]; then
