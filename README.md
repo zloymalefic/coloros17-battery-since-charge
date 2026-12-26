@@ -1,5 +1,7 @@
 # ColorOS 17 Battery: since charge tab
 
+[Русская версия](README.ru.md)
+
 A Zygisk module that adds a third tab, "Since charge", to the stock Battery screen in ColorOS 17.
 It shows the battery used, the battery level, screen-on and screen-off time and the app list since the last charge to 100%.
 

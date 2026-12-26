@@ -1,5 +1,7 @@
 # User guide
 
+[Русская версия](guide.ru.md)
+
 This module is only for ColorOS 17. It adds a "Since charge" tab to the stock Battery screen, next to "Today" and "Last 7 days".
 
 ## Requirements
