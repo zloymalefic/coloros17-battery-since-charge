@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stand-ins that share names with the resources the panel looks up. -->
+<resources>
+    <color name="page">#eff1f3</color>
+    <color name="card">#ffffff</color>
+    <color name="coui_color_primary_neutral">#e6000000</color>
+    <color name="coui_color_secondary_neutral">#8a000000</color>
+    <color name="curve_theme_discharge_color">#3e8bfe</color>
+    <color name="curve_theme_discharge_color2">#79cbf4</color>
+    <color name="curve_theme_green_color">#26d037</color>
+    <color name="curve_theme_green_color2">#a2e7a9</color>
+    <color name="curve_y_label_color">#42000000</color>
+    <color name="curve_y_label_line_color">#e6e6e6</color>
+    <color name="time_curve_theme_bg_color">#92dcff</color>
+    <color name="time_curve_theme_fg_color">#3e8bfe</color>
+    <color name="time_curve_theme_fg_color2">#67abff</color>
+    <string name="battery_ui_now">Сейчас</string>
+    <string name="battery_ui_power_consumption">Расход заряда батареи</string>
+    <string name="power_curve_screen_on_time">Включенный экран (активно)</string>
+    <string name="power_curve_screen_off_time">Выключенный экран (активно)</string>
+    <string name="app_power_ranking">Расход заряда батареи приложениями</string>
+    <string name="power_curve_more_app">Просмотреть другие приложения</string>
+    <string name="data_collecting">Идет вычисление данных…</string>
+    <string name="one_key_time_hour">%1$d ч</string>
+    <string name="battery_history_minutes_no_seconds">%1$d мин</string>
+</resources>

@@ -2,24 +2,14 @@ package io.github.sincecharge;
 
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
-import android.icu.text.MeasureFormat;
-import android.icu.util.Measure;
-import android.icu.util.MeasureUnit;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
 import android.text.SpannableString;
-import android.text.Spanned;
-import android.text.style.RelativeSizeSpan;
-import android.text.style.StyleSpan;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
-import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 
@@ -31,8 +21,6 @@ import java.lang.reflect.Proxy;
 import java.util.IdentityHashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Adds the third segment to the stock switch. Nothing is hooked: before each frame the
@@ -42,10 +30,12 @@ import java.util.regex.Pattern;
 final class Tab implements ViewTreeObserver.OnPreDrawListener {
     private static final int INDEX = 2;
     private static final long REFRESH = 60_000L;
-    private static final Pattern DIGITS = Pattern.compile("\\d+");
-    /** One view id from each stock row that this tab replaces. */
+    /**
+     * One inner view id from each stock row that this tab replaces. The id of a row's root
+     * is no use here: Preference overwrites it on every bind.
+     */
     private static final String[] ROWS =
-            {"usage_graph_layout", "group_title", "sipper_list", "sipper_extend"};
+            {"usage_graph", "group_title", "sipper_list", "sipper_extend"};
 
     private final Activity activity;
     private final Guard guard;
@@ -71,11 +61,7 @@ final class Tab implements ViewTreeObserver.OnPreDrawListener {
     private Object ownListener;
     private String[] stockLabels;
 
-    private LinearLayout panel;
-    private View summary;
-    private TextView onTime;
-    private TextView offTime;
-    private TextView message;
+    private Panel panel;
     private Source.Data data;
 
     private final int[] rowIds = new int[ROWS.length];
@@ -275,29 +261,8 @@ final class Tab implements ViewTreeObserver.OnPreDrawListener {
         if (panel != null && panel.getParent() != null) {
             ((ViewGroup) panel.getParent()).removeView(panel);
         }
-        panel = new LinearLayout(activity);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(0, 0, 0, dp(16));
+        panel = new Panel(activity);
         panel.setVisibility(View.GONE);
-
-        int layout = activity.getResources().getIdentifier(
-                "power_ranking_summary_time", "layout", activity.getPackageName());
-        summary = activity.getLayoutInflater().inflate(layout, panel, false);
-        onTime = summary.findViewById(id("screen_on_time"));
-        offTime = summary.findViewById(id("screen_off_time"));
-        summary.findViewById(id("screen_off_tips_layout")).setVisibility(View.GONE);
-        // The row shares ids with a stock row, so drop them once the views are known.
-        clearIds(summary);
-        panel.addView(summary);
-
-        message = new TextView(activity);
-        message.setGravity(Gravity.CENTER);
-        message.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        message.setTextColor(activity.getColor(activity.getResources().getIdentifier(
-                "coui_color_secondary_neutral", "color", activity.getPackageName())));
-        message.setPadding(dp(16), dp(24), dp(16), dp(16));
-        panel.addView(message, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -332,23 +297,12 @@ final class Tab implements ViewTreeObserver.OnPreDrawListener {
     }
 
     private void fill() {
-        boolean loaded = data != null;
-        boolean screen = loaded && data.hasScreen;
-        summary.setVisibility(screen ? View.VISIBLE : loaded ? View.GONE : View.INVISIBLE);
-        message.setVisibility(loaded && !screen ? View.VISIBLE : View.GONE);
-        if (screen) {
-            onTime.setText(emphasize(duration(data.on)));
-            offTime.setText(emphasize(duration(data.off)));
-        } else if (loaded) {
-            message.setText(noDataText());
-        }
-    }
-
-    private static String noDataText() {
-        switch (Locale.getDefault().getLanguage()) {
-            case "ru": return "Нет данных с последней зарядки до 100 %";
-            case "zh": return "没有自上次充满电以来的数据";
-            default: return "No data since the last charge to 100%";
+        if (data == null) {
+            panel.showLoading();
+        } else if (data.content == null) {
+            panel.showNoData();
+        } else {
+            panel.show(data.content);
         }
     }
 
@@ -357,6 +311,7 @@ final class Tab implements ViewTreeObserver.OnPreDrawListener {
         boolean changed = false;
         for (int i = 0; i < list.getChildCount(); i++) {
             View row = list.getChildAt(i);
+            if (row == host || row == host.getParent()) continue;
             if (isReplaced(row)) {
                 changed |= collapse(row);
             } else if (collapsed.containsKey(row)) {
@@ -372,9 +327,8 @@ final class Tab implements ViewTreeObserver.OnPreDrawListener {
             stockBackground = background;
             host.setBackground(ownBackground);
         }
-        changed |= override(host.findViewById(id("battery_ui_charge_info_row")), View.INVISIBLE);
-        changed |= override(host.findViewById(id("battery_ui_charge_info_row_time")),
-                View.INVISIBLE);
+        changed |= override(host.findViewById(id("battery_ui_charge_info_row")), View.GONE);
+        changed |= override(host.findViewById(id("battery_ui_charge_info_row_time")), View.GONE);
         if (data != null && data.hasPeriod && !data.stockHeader) {
             changed |= override(host.findViewById(id("battery_ui_subtitle_charge_row")),
                     View.VISIBLE);
@@ -466,7 +420,7 @@ final class Tab implements ViewTreeObserver.OnPreDrawListener {
         String text = string("last_charge_to_percent", 100);
         SpannableString span = new SpannableString(text);
         int at = text.indexOf("100");
-        if (at >= 0) emphasize(span, at, Math.min(text.length(), at + 4));
+        if (at >= 0) Panel.emphasize(span, at, Math.min(text.length(), at + 4));
         return span;
     }
 
@@ -478,27 +432,6 @@ final class Tab implements ViewTreeObserver.OnPreDrawListener {
         if (days > 0) return string("battery_history_days_ago_no_hours", days, hours);
         if (hours > 0) return string("battery_history_hours_ago_no_seconds", hours, rest);
         return string("battery_history_minutes_ago_no_seconds", rest);
-    }
-
-    private static String duration(long millis) {
-        long minutes = (millis + 30_000) / 60_000;
-        MeasureFormat format = MeasureFormat.getInstance(
-                Locale.getDefault(), MeasureFormat.FormatWidth.SHORT);
-        Measure rest = new Measure(minutes % 60, MeasureUnit.MINUTE);
-        return minutes < 60 ? format.formatMeasures(rest)
-                : format.formatMeasures(new Measure(minutes / 60, MeasureUnit.HOUR), rest);
-    }
-
-    private static CharSequence emphasize(String text) {
-        SpannableString span = new SpannableString(text);
-        Matcher m = DIGITS.matcher(text);
-        while (m.find()) emphasize(span, m.start(), m.end());
-        return span;
-    }
-
-    private static void emphasize(SpannableString span, int from, int to) {
-        span.setSpan(new RelativeSizeSpan(1.1f), from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        span.setSpan(new StyleSpan(Typeface.BOLD), from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 
     // Failure and helpers
@@ -551,14 +484,6 @@ final class Tab implements ViewTreeObserver.OnPreDrawListener {
         return found;
     }
 
-    private static void clearIds(View view) {
-        view.setId(View.NO_ID);
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) clearIds(group.getChildAt(i));
-        }
-    }
-
     private String string(String name, Object... args) {
         return activity.getString(activity.getResources().getIdentifier(
                 name, "string", activity.getPackageName()), args);
@@ -569,9 +494,5 @@ final class Tab implements ViewTreeObserver.OnPreDrawListener {
         int id = context.getResources().getIdentifier(name, "id", context.getPackageName());
         if (id == 0) throw new IllegalStateException("no view id " + name);
         return id;
-    }
-
-    private int dp(int value) {
-        return Math.round(value * activity.getResources().getDisplayMetrics().density);
     }
 }

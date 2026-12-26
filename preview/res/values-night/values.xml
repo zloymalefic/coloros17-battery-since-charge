@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="page">#000000</color>
+    <color name="card">#1f1f1f</color>
+    <color name="coui_color_primary_neutral">#e6ffffff</color>
+    <color name="coui_color_secondary_neutral">#8affffff</color>
+    <color name="curve_theme_discharge_color">#3980ea</color>
+    <color name="curve_theme_discharge_color2">#70bbe1</color>
+    <color name="curve_y_label_color">#4dffffff</color>
+    <color name="curve_y_label_line_color">#262626</color>
+    <color name="time_curve_theme_bg_color">#87cbeb</color>
+    <color name="time_curve_theme_fg_color">#3980ea</color>
+    <color name="time_curve_theme_fg_color2">#5f9eeb</color>
+</resources>

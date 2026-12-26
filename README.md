@@ -3,9 +3,9 @@
 [Русская версия](README.ru.md)
 
 A Zygisk module that adds a third tab, "Since charge", to the stock Battery screen in ColorOS 17.
-It shows screen-on and screen-off time since the last charge to 100%.
+It shows the battery used, the battery level, screen-on and screen-off time and the app list since the last charge to 100%.
 
-**Status: 0.1.0, an early version not yet verified on a phone.** The graphs, the used percentage and the app list are not there yet.
+**Status: 0.2.0, an early version.** The tab, header and screen time work on a phone. The graphs and the app list are new.
 
 Written for a OnePlus 13 with Battery 1.3.7, Android 17, arm64, KernelSU and Zygisk Next.
 
@@ -30,8 +30,9 @@ Press the module's action button in KernelSU. The log is saved to `Download/sinc
 - The tab is a third segment in the app's own switch, and the row of times uses the app's own layout.
 - Screen time comes from the app's own interval query, which is found by its shape rather than by its obfuscated name.
 - The system stores statistics in half-hour blocks, so the start of the period can be off by up to about 15 minutes, or half an hour when it comes from the history.
+- Tapping an app does nothing in this tab: the stock details page only supports today and the last 7 days.
 - When the stock header says 100%, its time is used. After a partial charge the last 100% is looked up in the history. If it is not there, the tab says so instead of showing zeros.
 
 ## Build
 
-GitHub Actions builds the ZIP on every push. To build on Linux, set `ANDROID_HOME` and `ANDROID_NDK_HOME`, then run `bash build.sh`.
+GitHub Actions builds the ZIP on every push. To build on Linux, set `ANDROID_HOME` and `ANDROID_NDK_HOME`, then run `bash build.sh`. A second job renders the tab content with made-up data on an emulator and uploads screenshots.

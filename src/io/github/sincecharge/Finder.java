@@ -9,6 +9,7 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
+import java.util.List;
 import java.util.regex.Pattern;
 
 /** Finds the app's interval query by its shape, because its name is obfuscated. */
@@ -20,10 +21,12 @@ final class Finder {
 
     final Method instance;
     final Method query;
+    final Method apps;
 
-    private Finder(Method instance, Method query) {
+    private Finder(Method instance, Method query, Method apps) {
         this.instance = instance;
         this.query = query;
+        this.apps = apps;
     }
 
     static Finder find(ClassLoader loader) throws Exception {
@@ -43,7 +46,8 @@ final class Finder {
     }
 
     /**
-     * Shape: a singleton getter {@code static T get(Context)} and
+     * Shape: a singleton getter {@code static T get(Context)},
+     * {@code List apps(long start, long end)} and
      * {@code R query(long start, long end, ArrayList out, boolean refresh)}, where R is
      * built from (long, long).
      */
@@ -52,6 +56,7 @@ final class Finder {
             Class<?> type = Class.forName(name, false, loader);
             Method getter = null;
             Method query = null;
+            Method apps = null;
             for (Method m : type.getDeclaredMethods()) {
                 Class<?>[] p = m.getParameterTypes();
                 boolean isStatic = Modifier.isStatic(m.getModifiers());
@@ -63,12 +68,16 @@ final class Finder {
                         && p[3] == boolean.class && !m.getReturnType().isPrimitive()) {
                     m.getReturnType().getDeclaredConstructor(long.class, long.class);
                     query = m;
+                } else if (!isStatic && p.length == 2 && p[0] == long.class
+                        && p[1] == long.class && m.getReturnType() == List.class) {
+                    apps = m;
                 }
             }
-            if (getter == null || query == null) return null;
+            if (getter == null || query == null || apps == null) return null;
             getter.setAccessible(true);
             query.setAccessible(true);
-            return new Finder(getter, query);
+            apps.setAccessible(true);
+            return new Finder(getter, query, apps);
         } catch (Throwable t) {
             return null;
         }

@@ -14,8 +14,9 @@ echo "platform $jar, build tools $tools, ndk $ndk"
 
 rm -rf build && mkdir -p build/{test,classes,gen/io/github/sincecharge,dex,zip/zygisk}
 
-javac -d build/test src/io/github/sincecharge/Period.java test/PeriodTest.java
+javac -d build/test src/io/github/sincecharge/{Period,Chart}.java test/*.java
 java -cp build/test io.github.sincecharge.PeriodTest
+java -cp build/test io.github.sincecharge.ChartTest
 
 echo "package io.github.sincecharge; final class Version { static final String NAME = \"$version\"; private Version() {} }" \
   > build/gen/io/github/sincecharge/Version.java

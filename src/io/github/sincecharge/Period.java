@@ -11,6 +11,8 @@ final class Period {
     private static final Pattern ACTIVE =
             Pattern.compile("ActiveTime:.*\\bon=(-?\\d+),\\s*off=(-?\\d+)");
 
+    private static final Pattern DRAIN = Pattern.compile("mDrainLevel=(\\d+)");
+
     private Period() {}
 
     /** Start of the half hour that contains {@code now} in local time. */
@@ -37,6 +39,13 @@ final class Period {
         long on = Long.parseLong(m.group(1));
         long off = Long.parseLong(m.group(2));
         return on < 0 || off < 0 ? null : new long[] {on, off};
+    }
+
+    /** @return battery used in percent of capacity, or -1 when unknown. */
+    static int used(String summary) {
+        if (summary == null) return -1;
+        Matcher m = DRAIN.matcher(summary);
+        return m.find() ? Integer.parseInt(m.group(1)) : -1;
     }
 
     /**
