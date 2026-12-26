@@ -1,6 +1,7 @@
 id=battery_since_charge
-name=ColorOS 17 Battery: since charge tab
+name=Since charge tab for ColorOS 17 Battery
 version=v@VERSION@
 versionCode=@CODE@
 author=zloymalefic
 description=Only for ColorOS 17. Adds a "since charge" tab to the stock Battery screen. Needs Zygisk Next.
+updateJson=https://github.com/zloymalefic/coloros17-battery-since-charge/releases/latest/download/update.json

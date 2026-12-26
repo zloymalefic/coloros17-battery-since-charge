@@ -12,11 +12,18 @@ This module is only for ColorOS 17. It adds a "Since charge" tab to the stock Ba
 
 It has been tried on one phone so far, a OnePlus 13.
 
-## Install or update
+## Install
 
-1. In KernelSU, open Modules and install the ZIP. To update, install the new ZIP over the old one.
-2. Reboot.
-3. Open Settings > Battery and pick the third tab.
+1. Download the ZIP from the [latest release](https://github.com/zloymalefic/coloros17-battery-since-charge/releases/latest).
+2. In KernelSU, open Modules and install the ZIP.
+3. Reboot, then open Settings > Battery and pick the third tab.
+
+## Update
+
+1. In KernelSU, open Modules. When a new version is out, the module shows an Update button. The phone needs internet access and the module must be on.
+2. Press Update, confirm and reboot.
+
+This works from version 0.3.0 on. From an older version, install the new ZIP over it once.
 
 ## What the tab shows
 

@@ -1,4 +1,4 @@
-# ColorOS 17 Battery: since charge tab
+# Since charge tab for ColorOS 17 Battery
 
 [Русская версия](README.ru.md)
 
@@ -7,7 +7,7 @@ It shows the battery used, the battery level, screen-on and screen-off time and 
 
 **Only for ColorOS 17.** The module relies on the internals of its Battery app, so it is not expected to work on other systems or ColorOS versions.
 
-**Status: 0.2.1, an early version.** The tab, header and screen time work on a phone. The graphs and the app list are new.
+**Status: 0.3.0, an early version.** The tab, header and screen time work on a phone. The graphs and the app list are new.
 
 Written for a OnePlus 13 with Battery 1.3.7, Android 17, arm64, KernelSU and Zygisk Next.
 
@@ -15,8 +15,10 @@ See the [user guide](docs/guide.md) for how to read the tab and what to do when 
 
 ## Install
 
-1. In KernelSU, open Modules, install the ZIP and reboot.
+1. Download the ZIP from the [latest release](https://github.com/zloymalefic/coloros17-battery-since-charge/releases/latest), install it in KernelSU > Modules and reboot.
 2. Open Settings > Battery and pick the third tab.
+
+From 0.3.0 on, KernelSU offers new versions itself: press Update on the module, then reboot.
 
 ## Turn off
 
@@ -39,4 +41,4 @@ Press the module's action button in KernelSU. The log is saved to `Download/sinc
 
 ## Build
 
-GitHub Actions builds the ZIP on every push. To build on Linux, set `ANDROID_HOME` and `ANDROID_NDK_HOME`, then run `bash build.sh`. A second job renders the tab content with made-up data on an emulator and uploads screenshots.
+GitHub Actions builds the ZIP on every push. To release, set `VERSION`, add notes to `CHANGELOG.md` and push a matching tag such as `v0.3.0`. To build on Linux, set `ANDROID_HOME` and `ANDROID_NDK_HOME`, then run `bash build.sh`. A second job renders the tab content with made-up data on an emulator and uploads screenshots.

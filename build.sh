@@ -32,5 +32,21 @@ find build/classes -name '*.class' -print0 | xargs -0 "$tools/d8" --release --mi
 
 sed "s/@VERSION@/$version/; s/@CODE@/$code/" module/module.prop.in > build/zip/module.prop
 cp module/*.sh build/zip/
-(cd build/zip && zip -qr9 "../coloros17-battery-since-charge-v$version.zip" .)
-sha256sum build/*.zip
+zip=coloros17-battery-since-charge-v$version.zip
+(cd build/zip && zip -qr9 "../$zip" .)
+
+# Files for a release. KernelSU reads update.json to offer an update.
+mkdir build/release
+cp "build/$zip" build/release/
+awk -v v="$version" '/^## /{on = ($2 == v); next} on' CHANGELOG.md | sed '/./,$!d' > build/release/changelog.md
+[ -s build/release/changelog.md ] || { echo "No notes for $version in CHANGELOG.md"; exit 1; }
+url=https://github.com/zloymalefic/coloros17-battery-since-charge/releases/download/v$version
+cat > build/release/update.json <<JSON
+{
+  "version": "v$version",
+  "versionCode": $code,
+  "zipUrl": "$url/$zip",
+  "changelog": "$url/changelog.md"
+}
+JSON
+sha256sum build/release/*
