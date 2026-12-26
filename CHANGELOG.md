@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- App names and usage no longer overlap in the app list.
+
 ## 0.3.0
 
 - KernelSU can now find and install new versions of the module.

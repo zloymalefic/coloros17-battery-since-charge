@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.RelativeLayout;
 
 /** Looks up the host app's own resources by name. */
 final class Res {
@@ -44,16 +45,47 @@ final class Res {
         return id;
     }
 
-    /** The stock code looks up its views by id in the same row, so ours must have none. */
+    /**
+     * The stock code looks up its views by id in the same row, so ours must not have the
+     * same ones. Views inside a RelativeLayout are placed by id and get new ids instead.
+     * Call before the first layout.
+     */
     static void clearIds(View view) {
         view.setId(View.NO_ID);
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) clearIds(group.getChildAt(i));
+        clearChildIds(view);
+    }
+
+    private static void clearChildIds(View view) {
+        if (!(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (group instanceof RelativeLayout) {
+                replaceId((RelativeLayout) group, child);
+            } else {
+                child.setId(View.NO_ID);
+            }
+            clearChildIds(child);
         }
     }
 
-    static View detach(View view) {
+    private static void replaceId(RelativeLayout group, View child) {
+        int old = child.getId();
+        if (old == View.NO_ID) return;
+        int id = View.generateViewId();
+        child.setId(id);
+        for (int i = 0; i < group.getChildCount(); i++) {
+            RelativeLayout.LayoutParams params =
+                    (RelativeLayout.LayoutParams) group.getChildAt(i).getLayoutParams();
+            int[] rules = params.getRules().clone();
+            for (int verb = 0; verb < rules.length; verb++) {
+                if (rules[verb] == old) params.addRule(verb, id);
+            }
+        }
+    }
+
+    static View detach
+(View view) {
         ((ViewGroup) view.getParent()).removeView(view);
         return view;
     }

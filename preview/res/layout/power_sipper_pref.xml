@@ -7,14 +7,18 @@
         android:paddingStart="16dp" android:paddingEnd="16dp">
         <ImageView android:id="@+id/icon" android:layout_width="36dp" android:layout_height="36dp"
             android:layout_marginEnd="16dp"/>
-        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:orientation="vertical">
+        <RelativeLayout android:id="@+id/title_wrapper" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:layout_weight="1"
+            android:gravity="center_vertical">
             <TextView android:id="@+id/title" android:layout_width="wrap_content"
+                android:layout_marginBottom="3dp"
                 android:layout_height="wrap_content" android:textSize="16sp"
                 android:textColor="@color/coui_color_primary_neutral"/>
             <TextView android:id="@+id/summary" android:layout_width="wrap_content"
+                android:layout_below="@+id/title" android:layout_alignStart="@+id/title"
+                android:layout_alignLeft="@+id/title"
                 android:layout_height="wrap_content" android:textSize="14sp"/>
-        </LinearLayout>
+        </RelativeLayout>
         <ImageView android:id="@+id/item_arrow_icon" android:layout_width="24dp"
             android:layout_height="24dp"/>
     </LinearLayout>

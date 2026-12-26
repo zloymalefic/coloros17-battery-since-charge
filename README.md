@@ -7,7 +7,7 @@ It shows the battery used, the battery level, screen-on and screen-off time and 
 
 **Only for ColorOS 17.** The module relies on the internals of its Battery app, so it is not expected to work on other systems or ColorOS versions.
 
-**Status: 0.3.0, an early version.** The tab, header and screen time work on a phone. The graphs and the app list are new.
+**Status: 0.3.1, an early version.** The tab, header and screen time work on a phone. The graphs and the app list are new.
 
 Written for a OnePlus 13 with Battery 1.3.7, Android 17, arm64, KernelSU and Zygisk Next.
 
