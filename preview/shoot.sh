@@ -12,7 +12,8 @@ shot() { # name, night yes|no, blocks, scroll 0|1
   adb shell cmd uimode night "$2" > /dev/null
   adb shell am start -W -n io.github.sincecharge/.PreviewActivity --ei blocks "$3" > /dev/null
   sleep 2
-  if [ "$4" = 1 ]; then adb shell input swipe 540 1900 540 300 400; sleep 2; fi
+  if [ "$4" = 1 ]; then adb shell input swipe 540 1500 540 300 400; sleep 2; fi
+  adb shell dumpsys window | grep mCurrentFocus | grep -q sincecharge
   adb exec-out screencap -p > "build/shots/$1.png"
 }
 shot day-light no 48 0

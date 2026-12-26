@@ -15,9 +15,9 @@ import java.util.Locale;
 
 /** Bar graph with the proportions and colors of the stock "Today" graphs. */
 final class GraphView extends View {
-    private static final float HEIGHT = 161;
+    private static final float HEIGHT = 146;
     private static final float TOP = 27;
-    private static final float BOTTOM = 48;
+    private static final float BOTTOM = 33;
     private static final float SIDE = 16;
     private static final float LABELS = 36;
     private static final float TIME_TOP = 119;
