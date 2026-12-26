@@ -31,7 +31,7 @@ This works from version 0.3.0 on. From an older version, install the new ZIP ove
 | --- | --- |
 | Header | Time since the last charge to 100% |
 | Battery usage | Battery used in the period, as counted by the Battery app |
-| First graph | Battery level. Green bars are hours when the battery was charged. Dashed bars are the forecast for the next 12 hours. |
+| First graph | Battery level. Green bars are hours when the battery was charged. Pale bars are the forecast for the next 12 hours. |
 | Screen times | Active time with the screen on and off |
 | Second graph | The same activity over time: dark blue with the screen on, light blue with it off |
 | Detailed stats | Opens the page described below |

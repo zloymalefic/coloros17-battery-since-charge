@@ -17,6 +17,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -79,6 +80,7 @@ final class DetailPage extends ScrollView {
     }
 
     /** Opens the page over the whole screen. */
+    @SuppressWarnings("deprecation")
     static Dialog dialog(Activity activity, DetailPage[] created) {
         Dialog dialog = new Dialog(activity, android.R.style.Theme_Translucent_NoTitleBar);
         DetailPage page = new DetailPage(activity, dialog::dismiss);
@@ -89,6 +91,9 @@ final class DetailPage extends ScrollView {
         window.setBackgroundDrawable(new ColorDrawable(0));
         window.setWindowAnimations(android.R.style.Animation_Activity);
         window.setDecorFitsSystemWindows(false);
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        window.setStatusBarColor(0);
+        window.setNavigationBarColor(0);
         page.setOnApplyWindowInsetsListener((view, insets) -> {
             android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
                     | WindowInsets.Type.displayCutout());
@@ -246,7 +251,7 @@ final class DetailPage extends ScrollView {
 
     private View value(String number, String name) {
         LinearLayout cell = column();
-        cell.setPaddingRelative(0, 0, res.dp(8), 0);
+        cell.setPaddingRelative(0, 0, res.dp(16), 0);
         TextView top = text(18, primary());
         top.setText(Panel.emphasize(number));
         cell.addView(top);

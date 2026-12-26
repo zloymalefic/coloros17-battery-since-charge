@@ -1,7 +1,6 @@
 package io.github.sincecharge;
 
 import android.graphics.Canvas;
-import android.graphics.DashPathEffect;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -35,7 +34,7 @@ final class GraphView extends View {
     private final int[] main;
     private final int[] charged;
     private final int background;
-    private final Paint dashes = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint expected = new Paint(Paint.ANTI_ALIAS_FLAG);
     private Chart chart;
     /** Expected drop in percent per millisecond, or 0 for no forecast. */
     private double pace;
@@ -60,10 +59,7 @@ final class GraphView extends View {
         charged = new int[] {res.color("curve_theme_green_color"),
                 res.color("curve_theme_green_color2")};
         background = res.color("time_curve_theme_bg_color");
-        dashes.setStyle(Paint.Style.STROKE);
-        dashes.setStrokeWidth(0.8f * dp);
-        dashes.setColor(main[0]);
-        dashes.setPathEffect(new DashPathEffect(new float[] {2 * dp, 2 * dp}, 0));
+        expected.setColor(main[0] & 0xffffff | 0x59000000);
         setForceDarkAllowed(false);
     }
 
@@ -126,11 +122,10 @@ final class GraphView extends View {
             double level = chart.bars.get(count - 1).level - pace * full * i;
             if (level <= 1) break;
             float center = left + slot * (count - 0.5f + i);
-            float inset = dashes.getStrokeWidth() / 2;
             path.reset();
-            path.addRoundRect(center - half + inset, y((float) level / 100) + inset,
-                    center + half - inset, y(0), radius(), radius(), Path.Direction.CW);
-            canvas.drawPath(path, dashes);
+            path.addRoundRect(center - half, y((float) level / 100), center + half, y(0),
+                    radius(), radius(), Path.Direction.CW);
+            canvas.drawPath(path, expected);
         }
         drawTimes(canvas, left, slot, metrics, ahead);
     }

@@ -42,7 +42,7 @@ enum Text {
     ON_SCREEN("on screen", "на экране", "前台"),
     BACKGROUND("in background", "в фоне", "后台"),
     IN_BACKGROUND("background %s", "фон %s", "后台 %s"),
-    DASHED("Dashed: forecast", "Пунктир: прогноз", "虚线：预测");
+    PALE("Pale bars: forecast", "Светлые столбцы: прогноз", "浅色：预测");
 
     private final String en;
     private final String ru;

@@ -2,6 +2,7 @@ package io.github.sincecharge;
 
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
@@ -17,6 +18,7 @@ final class Icon extends Drawable {
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
+    private final Path scaled = new Path();
 
     /**
      * @param circle color behind the icon, or 0
@@ -29,7 +31,6 @@ final class Icon extends Drawable {
         stroke.setStyle(Paint.Style.STROKE);
         stroke.setStrokeCap(Paint.Cap.ROUND);
         stroke.setStrokeJoin(Paint.Join.ROUND);
-        stroke.setStrokeWidth(1.8f);
         stroke.setColor(color);
         fill.setColor(circle);
         build();
@@ -92,12 +93,15 @@ final class Icon extends Drawable {
         float x = getBounds().exactCenterX();
         float y = getBounds().exactCenterY();
         if (circle != 0) canvas.drawCircle(x, y, size / 2, fill);
-        int saved = canvas.save();
-        canvas.translate(x, y);
-        canvas.scale(size * share / 24, size * share / 24);
-        canvas.translate(-12, -12);
-        canvas.drawPath(path, stroke);
-        canvas.restoreToCount(saved);
+        // A path drawn on a scaled canvas gets rough edges, so the path itself is scaled.
+        float scale = size * share / 24;
+        Matrix matrix = new Matrix();
+        matrix.setTranslate(-12, -12);
+        matrix.postScale(scale, scale);
+        matrix.postTranslate(x, y);
+        path.transform(matrix, scaled);
+        stroke.setStrokeWidth(1.8f * scale);
+        canvas.drawPath(scaled, stroke);
     }
 
     @Override

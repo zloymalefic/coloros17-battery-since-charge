@@ -76,7 +76,7 @@ final class Panel extends LinearLayout {
     private final TextView offTime;
     private final GraphView levelGraph;
     private final GraphView activityGraph;
-    private final TextView dashed;
+    private final TextView pale;
     private final TextView detailsHint;
     private final TextView appsTitle;
     private final TextView legend;
@@ -119,10 +119,12 @@ final class Panel extends LinearLayout {
         levelGraph = new GraphView(res, true);
         levelGraph.setContentDescription(res.string("battery_ui_power_consumption"));
         body.addView(levelGraph, wide());
-        dashed = small();
-        dashed.setText(Text.DASHED.get());
-        dashed.setPadding(res.dp(16), 0, res.dp(16), res.dp(8));
-        body.addView(dashed, wide());
+        pale = small();
+        pale.setText(Text.PALE.get());
+        pale.setPadding(res.dp(16), 0, res.dp(16), res.dp(8));
+        LayoutParams paleParams = wide();
+        paleParams.topMargin = -res.dp(8);
+        body.addView(pale, paleParams);
 
         ViewGroup screen = inflateSummary();
         onTime = screen.findViewById(res.id("screen_on_time"));
@@ -273,7 +275,7 @@ final class Panel extends LinearLayout {
         this.content = content;
         Stats stats = content.stats;
         boolean forecast = stats != null && stats.forecast;
-        dashed.setVisibility(forecast && !content.charging ? VISIBLE : GONE);
+        pale.setVisibility(forecast && !content.charging ? VISIBLE : GONE);
         detailsHint.setText(forecast
                 ? Text.HINT_UNTIL.get(DetailPage.moment(activity, stats.emptyAt))
                 : Text.DETAILS_HINT.get());
@@ -337,7 +339,11 @@ final class Panel extends LinearLayout {
             Res.clearIds(row);
             Res.clearIds(divider);
             apps.addView(row);
-            if (app.front + app.back > 0) apps.addView(splitRow(app, longest), wide());
+            if (app.front + app.back > 0) {
+                LayoutParams splitParams = wide();
+                splitParams.topMargin = -res.dp(5);
+                apps.addView(splitRow(app, longest), splitParams);
+            }
             apps.addView(divider);
         }
         more.setVisibility(count < shown.size() ? VISIBLE : GONE);

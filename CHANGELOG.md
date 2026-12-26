@@ -3,7 +3,7 @@
 ## 0.4.0
 
 - New "Detailed stats" page: how long the battery will last, the drain rate with the screen on, off and at night, and recent charges.
-- The battery graph shows a dashed forecast for the next 12 hours.
+- The battery graph shows a forecast in pale bars for the next 12 hours.
 - The app list shows time on screen and in the background.
 - The module's action button in KernelSU now offers to share the log. Nothing is sent until you pick where.
 
