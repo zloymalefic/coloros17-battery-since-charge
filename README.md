@@ -1,0 +1,37 @@
+# Battery: since charge tab
+
+[Русская версия](README.ru.md)
+
+A Zygisk module that adds a third tab, "Since charge", to the stock Battery screen in ColorOS 17.
+It shows screen-on and screen-off time since the last charge to 100%.
+
+**Status: 0.1.0, an early version not yet verified on a phone.** The graphs, the used percentage and the app list are not there yet.
+
+Written for a OnePlus 13 with Battery 1.3.7, Android 17, arm64, KernelSU and Zygisk Next.
+
+## Install
+
+1. In KernelSU, open Modules, install the ZIP and reboot.
+2. Open Settings > Battery and pick the third tab.
+
+## Turn off
+
+Switch the module off or remove it in KernelSU, then reboot. It changes no system files.
+
+If the tab hits an error, the stock screen comes back by itself. After three crashes in a row, each soon after the screen opens, the module stops loading its tab until it is updated.
+
+## Log
+
+Press the module's action button in KernelSU. The log is saved to `Download/since_charge_log.txt`. It holds versions, block numbers, times and errors, but no app names.
+
+## How it works
+
+- The code loads only into `com.oplus.battery:ui`. No methods are hooked.
+- The tab is a third segment in the app's own switch, and the row of times uses the app's own layout.
+- Screen time comes from the app's own interval query, which is found by its shape rather than by its obfuscated name.
+- The system stores statistics in half-hour blocks, so the start of the period can be off by up to about 15 minutes, or half an hour when it comes from the history.
+- When the stock header says 100%, its time is used. After a partial charge the last 100% is looked up in the history. If it is not there, the tab says so instead of showing zeros.
+
+## Build
+
+GitHub Actions builds the ZIP on every push. To build on Linux, set `ANDROID_HOME` and `ANDROID_NDK_HOME`, then run `bash build.sh`.

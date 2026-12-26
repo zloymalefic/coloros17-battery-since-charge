@@ -1,0 +1,7 @@
+build/
+*.apk
+*.apks
+*.db
+*.log
+*.tgz
+*_log.txt
