@@ -7,7 +7,7 @@ It shows the battery used, the battery level, screen-on and screen-off time and 
 
 **Only for ColorOS 17.** The module relies on the internals of its Battery app, so it is not expected to work on other systems or ColorOS versions.
 
-**Status: 0.3.1, an early version.** The tab, header and screen time work on a phone. The graphs and the app list are new.
+**Status: 0.4.0, an early version.** The tab, graphs and app list work on a phone. The "Detailed stats" page is new.
 
 Written for a OnePlus 13 with Battery 1.3.7, Android 17, arm64, KernelSU and Zygisk Next.
 
@@ -28,7 +28,7 @@ If the tab hits an error, the stock screen comes back by itself. After three cra
 
 ## Log
 
-Press the module's action button in KernelSU. The log is saved to `Download/since_charge_log.txt`. It holds versions, block numbers, times and errors, but no app names.
+Press the module's action button in KernelSU. The log is saved to `Download/since_charge_log.txt`, and the share menu opens with its last lines. Nothing is sent until you pick where. It holds versions, block numbers, times and errors, but no app names.
 
 ## How it works
 
@@ -36,6 +36,7 @@ Press the module's action button in KernelSU. The log is saved to `Download/sinc
 - The tab is a third segment in the app's own switch, and the row of times uses the app's own layout.
 - Screen time comes from the app's own interval query, which is found by its shape rather than by its obfuscated name.
 - The system stores statistics in half-hour blocks, so the start of the period can be off by up to about 15 minutes, or half an hour when it comes from the history.
+- The drain rate and the forecast are estimates from the battery level at the end of each half hour. The rate with the screen off comes from half hours when it stayed off.
 - Tapping an app does nothing in this tab: the stock details page only supports today and the last 7 days.
 - When the stock header says 100%, its time is used. After a partial charge the last 100% is looked up in the history. If it is not there, the tab says so instead of showing zeros.
 

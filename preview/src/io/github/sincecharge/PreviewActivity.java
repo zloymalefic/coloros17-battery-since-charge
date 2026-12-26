@@ -17,7 +17,8 @@ public final class PreviewActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        Locale.setDefault(Locale.ENGLISH);
+        String language = getIntent().getStringExtra("lang");
+        Locale.setDefault(language == null ? Locale.ENGLISH : Locale.forLanguageTag(language));
         getActionBar().hide();
         Res res = new Res(this);
         int count = getIntent().getIntExtra("blocks", 48);
@@ -40,6 +41,8 @@ public final class PreviewActivity extends Activity {
         scroll.setPadding(res.dp(16), res.dp(48), res.dp(16), res.dp(24));
         scroll.addView(card);
         setContentView(scroll);
+        panel.setPeriod("Last charge to 100%, 1 day ago");
+        if (getIntent().getBooleanExtra("details", false)) scroll.post(panel::openDetails);
     }
 
     private Panel.Content content(int count) {
@@ -63,15 +66,27 @@ public final class PreviewActivity extends Activity {
             blocks.add(new Chart.Block(start, (int) Math.max(3, level), blockOn, blockOff));
         }
         Panel.Content content = new Panel.Content();
-        content.used = 98;
+        content.used = -1;
         content.on = on;
         content.off = off;
         content.chart = Chart.build(blocks, false, TimeZone.getTimeZone("UTC"));
+        content.stats = Stats.of(blocks, slot + Period.BLOCK / 2, false, -1,
+                TimeZone.getTimeZone("UTC"));
+        if (content.stats.shares != null) content.used = content.stats.drop;
+        // The forecast counts from the real clock on screen, so move it there.
+        content.stats.emptyAt += System.currentTimeMillis() - slot;
+        List<Stats.Level> levels = new ArrayList<>();
+        int[] history = {60, 40, 23, 70, 100, 80, 55, 31, 60, 94, 70, 57, 78, 60};
+        for (int i = 0; i < history.length; i++) {
+            levels.add(new Stats.Level(slot - (history.length - i) * Period.BLOCK, history[i]));
+        }
+        content.charges = count < 5 ? new ArrayList<>() : Stats.charges(levels, false, 5);
         Drawable icon = getDrawable(android.R.drawable.sym_def_app_icon);
         content.apps = new ArrayList<>();
         for (int i = 1; i <= 8; i++) {
             content.apps.add(new Panel.App("App " + i,
-                    (30 / i) + ".5%  |  " + (90 / i) + " min", icon));
+                    (30 / i) + ".5%  |  " + (90 / i) + " min", icon,
+                    90 / i * minute, i == 3 ? 0 : i * 9 * minute));
         }
         return content;
     }

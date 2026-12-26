@@ -14,13 +14,14 @@ echo "platform $jar, build tools $tools, ndk $ndk"
 
 rm -rf build && mkdir -p build/{test,classes,gen/io/github/sincecharge,dex,zip/zygisk}
 
-javac -d build/test src/io/github/sincecharge/{Period,Chart}.java test/*.java
+javac -encoding UTF-8 -d build/test src/io/github/sincecharge/{Period,Chart,Stats}.java test/*.java
 java -cp build/test io.github.sincecharge.PeriodTest
 java -cp build/test io.github.sincecharge.ChartTest
+java -cp build/test io.github.sincecharge.StatsTest
 
 echo "package io.github.sincecharge; final class Version { static final String NAME = \"$version\"; private Version() {} }" \
   > build/gen/io/github/sincecharge/Version.java
-javac -Xlint:all,-options,-deprecation -source 17 -target 17 -classpath "$jar" -d build/classes \
+javac -encoding UTF-8 -Xlint:all,-options,-deprecation -source 17 -target 17 -classpath "$jar" -d build/classes \
   src/io/github/sincecharge/*.java build/gen/io/github/sincecharge/*.java
 find build/classes -name '*.class' -print0 | xargs -0 "$tools/d8" --release --min-api 35 --lib "$jar" --output build/dex
 

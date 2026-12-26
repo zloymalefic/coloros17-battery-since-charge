@@ -1,6 +1,7 @@
 package io.github.sincecharge;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.icu.text.MeasureFormat;
@@ -8,6 +9,7 @@ import android.icu.util.Measure;
 import android.icu.util.MeasureUnit;
 import android.text.SpannableString;
 import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
 import android.util.TypedValue;
@@ -33,11 +35,16 @@ final class Panel extends LinearLayout {
         final String title;
         final String summary;
         final Drawable icon;
+        /** Milliseconds on screen and in the background, or 0. */
+        final long front;
+        final long back;
 
-        App(String title, String summary, Drawable icon) {
+        App(String title, String summary, Drawable icon, long front, long back) {
             this.title = title;
             this.summary = summary;
             this.icon = icon;
+            this.front = front;
+            this.back = back;
         }
     }
 
@@ -49,12 +56,17 @@ final class Panel extends LinearLayout {
         long off;
         Chart chart;
         List<App> apps = Collections.emptyList();
+        Stats stats;
+        List<Stats.Charge> charges = Collections.emptyList();
+        boolean charging;
     }
 
     private static final int SHORT_LIST = 5;
     private static final Pattern DIGITS = Pattern.compile("\\d+");
 
+    private final Activity activity;
     private final Res res;
+    private final int[] split;
     private final LayoutInflater inflater;
     private final LinearLayout body;
     private final TextView message;
@@ -64,16 +76,26 @@ final class Panel extends LinearLayout {
     private final TextView offTime;
     private final GraphView levelGraph;
     private final GraphView activityGraph;
+    private final TextView dashed;
+    private final TextView detailsHint;
     private final TextView appsTitle;
+    private final TextView legend;
     private final LinearLayout apps;
     private final TextView more;
     private List<App> shown = Collections.emptyList();
     private boolean expanded;
+    private Content content;
+    private CharSequence period = "";
+    private Dialog dialog;
+    private DetailPage page;
 
     Panel(Activity activity) {
         super(activity);
+        this.activity = activity;
         res = new Res(activity);
         inflater = activity.getLayoutInflater();
+        split = new int[] {res.color("time_curve_theme_fg_color"),
+                DetailPage.IDLE[DetailPage.night(activity) ? 1 : 0]};
         setOrientation(VERTICAL);
 
         message = new TextView(activity);
@@ -97,6 +119,10 @@ final class Panel extends LinearLayout {
         levelGraph = new GraphView(res, true);
         levelGraph.setContentDescription(res.string("battery_ui_power_consumption"));
         body.addView(levelGraph, wide());
+        dashed = small();
+        dashed.setText(Text.DASHED.get());
+        dashed.setPadding(res.dp(16), 0, res.dp(16), res.dp(8));
+        body.addView(dashed, wide());
 
         ViewGroup screen = inflateSummary();
         onTime = screen.findViewById(res.id("screen_on_time"));
@@ -106,6 +132,9 @@ final class Panel extends LinearLayout {
         activityGraph.setContentDescription(res.string("power_curve_screen_on_time"));
         body.addView(activityGraph, wide());
 
+        detailsHint = small();
+        body.addView(detailsRow(), wide());
+
         View titleLayout = inflater.inflate(res.layout("ranking_title_layout"), body, false);
         appsTitle = (TextView) Res.detach(titleLayout.findViewById(res.id("tips_text")));
         appsTitle.setClickable(false);
@@ -113,6 +142,10 @@ final class Panel extends LinearLayout {
         LayoutParams titleParams = wide();
         titleParams.setMargins(res.dp(16), res.dp(8), res.dp(16), res.dp(8));
         body.addView(appsTitle, titleParams);
+        legend = small();
+        legend.setText(legend());
+        legend.setPadding(res.dp(16), 0, res.dp(16), res.dp(4));
+        body.addView(legend, wide());
 
         apps = new LinearLayout(activity);
         apps.setOrientation(VERTICAL);
@@ -150,16 +183,84 @@ final class Panel extends LinearLayout {
     }
 
     void showNoData() {
-        switch (Locale.getDefault().getLanguage()) {
-            case "ru":
-                showMessage("Нет данных с последней зарядки до 100 %");
-                break;
-            case "zh":
-                showMessage("没有自上次充满电以来的数据");
-                break;
-            default:
-                showMessage("No data since the last charge to 100%");
-        }
+        showMessage(Text.NO_DATA.get());
+    }
+
+    private TextView small() {
+        TextView view = new TextView(activity);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        view.setTextColor(res.color("coui_color_secondary_neutral"));
+        view.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
+        return view;
+    }
+
+    private View detailsRow() {
+        LinearLayout row = new LinearLayout(activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(res.dp(68));
+        row.setPadding(res.dp(16), res.dp(10), res.dp(16), res.dp(10));
+        row.setBackground(DetailPage.ripple(false));
+        ImageView icon = new ImageView(activity);
+        icon.setImageDrawable(new Icon(Icon.Shape.STATS, 0xffffffff, split[0], 0.5f));
+        LayoutParams iconParams = new LayoutParams(res.dp(36), res.dp(36));
+        iconParams.setMarginEnd(res.dp(16));
+        row.addView(icon, iconParams);
+        LinearLayout column = new LinearLayout(activity);
+        column.setOrientation(VERTICAL);
+        TextView title = new TextView(activity);
+        title.setText(Text.DETAILS.get());
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        title.setTextColor(res.color("coui_color_primary_neutral"));
+        column.addView(title);
+        column.addView(detailsHint);
+        row.addView(column, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        ImageView next = new ImageView(activity);
+        next.setImageDrawable(new Icon(Icon.Shape.NEXT,
+                res.color("coui_color_secondary_neutral"), 0, 1));
+        row.addView(next, new LayoutParams(res.dp(20), res.dp(20)));
+        row.setOnClickListener(v -> {
+            try {
+                openDetails();
+            } catch (Throwable t) {
+                L.e("details", t);
+                closeDetails();
+            }
+        });
+        return row;
+    }
+
+    private CharSequence legend() {
+        String front = "● " + Text.ON_SCREEN.get();
+        SpannableString span = new SpannableString(
+                front + "     ● " + Text.BACKGROUND.get());
+        span.setSpan(new ForegroundColorSpan(split[0]), 0, 1,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        int second = front.length() + 5;
+        span.setSpan(new ForegroundColorSpan(split[1]), second, second + 1,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return span;
+    }
+
+    void openDetails() {
+        if (content == null || dialog != null) return;
+        DetailPage[] created = new DetailPage[1];
+        Dialog opened = DetailPage.dialog(activity, created);
+        created[0].show(content, period);
+        opened.setOnDismissListener(d -> {
+            dialog = null;
+            page = null;
+        });
+        opened.show();
+        dialog = opened;
+        page = created[0];
+    }
+
+    void closeDetails() {
+        if (dialog != null) dialog.dismiss();
+    }
+
+    void setPeriod(CharSequence text) {
+        period = text;
     }
 
     private void showMessage(String text) {
@@ -169,6 +270,14 @@ final class Panel extends LinearLayout {
     }
 
     void show(Content content) {
+        this.content = content;
+        Stats stats = content.stats;
+        boolean forecast = stats != null && stats.forecast;
+        dashed.setVisibility(forecast && !content.charging ? VISIBLE : GONE);
+        detailsHint.setText(forecast
+                ? Text.HINT_UNTIL.get(DetailPage.moment(activity, stats.emptyAt))
+                : Text.DETAILS_HINT.get());
+        if (page != null) page.show(content, period);
         message.setVisibility(GONE);
         body.setVisibility(VISIBLE);
         usedRow.setVisibility(content.used >= 0 ? VISIBLE : GONE);
@@ -178,13 +287,14 @@ final class Panel extends LinearLayout {
         }
         onTime.setText(emphasize(duration(content.on)));
         offTime.setText(emphasize(duration(content.off)));
-        levelGraph.setChart(content.chart);
-        activityGraph.setChart(content.chart);
+        levelGraph.setChart(content.chart, forecast && !content.charging ? stats.pace : 0);
+        activityGraph.setChart(content.chart, 0);
         if (!same(shown, content.apps)) {
             shown = new ArrayList<>(content.apps);
             fillApps();
         }
         appsTitle.setVisibility(shown.isEmpty() ? GONE : VISIBLE);
+        legend.setVisibility(longest(shown) > 0 ? VISIBLE : GONE);
         if (shown.isEmpty()) more.setVisibility(GONE);
     }
 
@@ -192,14 +302,22 @@ final class Panel extends LinearLayout {
         if (a.size() != b.size()) return false;
         for (int i = 0; i < a.size(); i++) {
             if (!a.get(i).title.equals(b.get(i).title)
-                    || !a.get(i).summary.equals(b.get(i).summary)) {
+                    || !a.get(i).summary.equals(b.get(i).summary)
+                    || a.get(i).back != b.get(i).back) {
                 return false;
             }
         }
         return true;
     }
 
+    private static long longest(List<App> apps) {
+        long longest = 0;
+        for (App app : apps) longest = Math.max(longest, app.front + app.back);
+        return longest;
+    }
+
     private void fillApps() {
+        long longest = longest(shown);
         apps.removeAllViews();
         int count = expanded ? shown.size() : Math.min(SHORT_LIST, shown.size());
         for (int i = 0; i < count; i++) {
@@ -219,10 +337,29 @@ final class Panel extends LinearLayout {
             Res.clearIds(row);
             Res.clearIds(divider);
             apps.addView(row);
+            if (app.front + app.back > 0) apps.addView(splitRow(app, longest), wide());
             apps.addView(divider);
         }
         more.setVisibility(count < shown.size() ? VISIBLE : GONE);
         apps.setPadding(0, 0, 0, count < shown.size() ? 0 : res.dp(8));
+    }
+
+    /** Time on screen and in the background, drawn to the same scale for all apps. */
+    private View splitRow(App app, long longest) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPaddingRelative(res.dp(68), 0, res.dp(16), res.dp(12));
+        SplitBar bar = new SplitBar(activity, 6);
+        bar.set(new double[] {app.front / (double) longest, app.back / (double) longest}, split);
+        row.addView(bar, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView back = small();
+        back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        back.setGravity(Gravity.END);
+        back.setMinWidth(res.dp(96));
+        back.setPaddingRelative(res.dp(8), 0, 0, 0);
+        if (app.back >= 60_000) back.setText(Text.IN_BACKGROUND.get(duration(app.back)));
+        row.addView(back);
+        return row;
     }
 
     static String duration(long millis) {

@@ -1,6 +1,7 @@
 package io.github.sincecharge;
 
 import android.graphics.Canvas;
+import android.graphics.DashPathEffect;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -22,6 +23,7 @@ final class GraphView extends View {
     private static final float LABELS = 36;
     private static final float TIME_TOP = 119;
     private static final int MIN_SLOTS = 12;
+    private static final int FORECAST_HOURS = 12;
 
     private final Res res;
     private final boolean levels;
@@ -33,7 +35,10 @@ final class GraphView extends View {
     private final int[] main;
     private final int[] charged;
     private final int background;
+    private final Paint dashes = new Paint(Paint.ANTI_ALIAS_FLAG);
     private Chart chart;
+    /** Expected drop in percent per millisecond, or 0 for no forecast. */
+    private double pace;
 
     /** @param levels true for the battery level, false for screen activity */
     GraphView(Res res, boolean levels) {
@@ -55,11 +60,16 @@ final class GraphView extends View {
         charged = new int[] {res.color("curve_theme_green_color"),
                 res.color("curve_theme_green_color2")};
         background = res.color("time_curve_theme_bg_color");
+        dashes.setStyle(Paint.Style.STROKE);
+        dashes.setStrokeWidth(0.8f * dp);
+        dashes.setColor(main[0]);
+        dashes.setPathEffect(new DashPathEffect(new float[] {2 * dp, 2 * dp}, 0));
         setForceDarkAllowed(false);
     }
 
-    void setChart(Chart value) {
+    void setChart(Chart value, double expectedPace) {
         chart = value;
+        pace = expectedPace;
         invalidate();
     }
 
@@ -91,7 +101,8 @@ final class GraphView extends View {
         }
 
         int count = chart.bars.size();
-        float slot = width / Math.max(MIN_SLOTS, count);
+        int ahead = pace > 0 ? Math.max(1, FORECAST_HOURS / chart.step) : 0;
+        float slot = width / Math.max(MIN_SLOTS, count + ahead);
         float half = Math.min(16 * dp, slot * 0.6f) / 2;
         float full = chart.step * (float) Chart.HOUR;
         for (int i = 0; i < count; i++) {
@@ -111,7 +122,17 @@ final class GraphView extends View {
             }
             if (bar.on > 0) draw(canvas, center, half, on, y(0), main);
         }
-        drawTimes(canvas, left, slot, metrics);
+        for (int i = 1; i <= ahead; i++) {
+            double level = chart.bars.get(count - 1).level - pace * full * i;
+            if (level <= 1) break;
+            float center = left + slot * (count - 0.5f + i);
+            float inset = dashes.getStrokeWidth() / 2;
+            path.reset();
+            path.addRoundRect(center - half + inset, y((float) level / 100) + inset,
+                    center + half - inset, y(0), radius(), radius(), Path.Direction.CW);
+            canvas.drawPath(path, dashes);
+        }
+        drawTimes(canvas, left, slot, metrics, ahead);
     }
 
     private float radius() {
@@ -130,7 +151,8 @@ final class GraphView extends View {
         canvas.drawPath(path, fill);
     }
 
-    private void drawTimes(Canvas canvas, float left, float slot, Paint.FontMetrics metrics) {
+    private void drawTimes(Canvas canvas, float left, float slot, Paint.FontMetrics metrics,
+            int ahead) {
         text.setTextAlign(Paint.Align.CENTER);
         float baseline = TIME_TOP * dp - metrics.ascent - metrics.descent;
         int count = chart.bars.size();
@@ -139,6 +161,7 @@ final class GraphView extends View {
         float center = Math.max(left + half, left + slot * (count - 0.5f));
         canvas.drawText(now, center, baseline, text);
         float limit = center - half;
+        float after = center + half;
 
         boolean dates = count * chart.step > 48;
         int every = dates ? 24 : count > 13 ? 4 : 2;
@@ -154,6 +177,16 @@ final class GraphView extends View {
             if (center + half + 6 * dp > limit) continue;
             canvas.drawText(label, center, baseline, text);
             limit = center - half;
+        }
+        Chart.Bar last = chart.bars.get(count - 1);
+        for (int i = 1; i <= ahead; i++) {
+            if ((last.hour + i * chart.step) % 24 % every != 0) continue;
+            String label = format.format(new Date(last.start + i * chart.step * Chart.HOUR));
+            half = text.measureText(label) / 2;
+            center = left + slot * (count - 0.5f + i);
+            if (center - half - 6 * dp < after) continue;
+            canvas.drawText(label, center, baseline, text);
+            after = center + half;
         }
     }
 

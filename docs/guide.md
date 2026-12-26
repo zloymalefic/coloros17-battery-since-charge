@@ -31,14 +31,25 @@ This works from version 0.3.0 on. From an older version, install the new ZIP ove
 | --- | --- |
 | Header | Time since the last charge to 100% |
 | Battery usage | Battery used in the period, as counted by the Battery app |
-| First graph | Battery level. Green bars are hours when the battery was charged. |
+| First graph | Battery level. Green bars are hours when the battery was charged. Dashed bars are the forecast for the next 12 hours. |
 | Screen times | Active time with the screen on and off |
 | Second graph | The same activity over time: dark blue with the screen on, light blue with it off |
-| App list | Share of the usage and time for each app. The first five are shown, and the button below opens the rest. |
+| Detailed stats | Opens the page described below |
+| App list | Share of the usage and time for each app. The bar shows time on screen in blue and in the background in orange. The first five are shown, and the button below opens the rest. |
 
 A partial charge does not restart the period. Only a charge to 100% does.
 
 One bar covers an hour. For periods longer than about a day and a half, each bar covers several hours.
+
+## Detailed stats
+
+| Part | Meaning |
+| --- | --- |
+| Forecast | Screen time left if you use the phone without a break, and when the battery runs out at your average pace |
+| Drain rate | Where the used battery went: by day with the screen on, by day with it off, and from 0:00 to 7:00. The percent per hour is under each number. |
+| Recent charges | Up to five charges from the last two weeks, with the level before and after |
+
+The forecast appears after about two hours and 5% of use. The drain rate also needs about two hours with the screen off. Both are estimates: the system stores the battery level once every half hour, in whole percents.
 
 ## Limits
 
@@ -52,7 +63,7 @@ One bar covers an hour. For periods longer than about a day and a half, each bar
 
 **The tab disappeared.** After an error the stock screen comes back by itself. After three crashes in a row the module stops adding the tab until it is updated.
 
-**Reporting a problem.** Press the module's action button in KernelSU. It saves `Download/since_charge_log.txt`, which holds versions, block numbers, times and errors, but no app names. Attach it to a [new issue](https://github.com/zloymalefic/coloros17-battery-since-charge/issues/new). Issues are public, so read the file first.
+**Reporting a problem.** Press the module's action button in KernelSU. It saves `Download/since_charge_log.txt` and opens the share menu with its last lines. The file holds versions, block numbers, times and errors, but no app names. Attach it to a [new issue](https://github.com/zloymalefic/coloros17-battery-since-charge/issues/new). Issues are public, so read the file first.
 
 ## Turn off or remove
 

@@ -2,6 +2,7 @@ package io.github.sincecharge;
 
 import android.content.Context;
 import android.graphics.drawable.Drawable;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.RelativeLayout;
@@ -33,6 +34,18 @@ final class Res {
     String string(String name, Object... args) {
         int id = find(name, "string");
         return args.length == 0 ? context.getString(id) : context.getString(id, args);
+    }
+
+    /** A color from the app's theme, or the fallback when it is not there. */
+    int attribute(String name, int fallback) {
+        int id = context.getResources().getIdentifier(name, "attr", context.getPackageName());
+        TypedValue value = new TypedValue();
+        if (id == 0 || !context.getTheme().resolveAttribute(id, value, true)) return fallback;
+        if (value.type >= TypedValue.TYPE_FIRST_COLOR_INT
+                && value.type <= TypedValue.TYPE_LAST_COLOR_INT) {
+            return value.data;
+        }
+        return value.resourceId != 0 ? context.getColor(value.resourceId) : fallback;
     }
 
     int dp(float value) {

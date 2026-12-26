@@ -3,6 +3,7 @@
 <resources>
     <color name="page">#eff1f3</color>
     <color name="card">#ffffff</color>
+    <attr name="couiColorBackgroundWithCard" format="color"/>
     <color name="coui_color_primary_neutral">#e6000000</color>
     <color name="coui_color_secondary_neutral">#8a000000</color>
     <color name="curve_theme_discharge_color">#3e8bfe</color>

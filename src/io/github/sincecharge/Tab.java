@@ -113,6 +113,7 @@ final class Tab implements ViewTreeObserver.OnPreDrawListener {
 
     void stop() {
         dead = true;
+        if (panel != null) panel.closeDetails();
         main.removeCallbacksAndMessages(null);
         if (decor != null) decor.getViewTreeObserver().removeOnPreDrawListener(this);
         thread.quitSafely();
@@ -302,6 +303,7 @@ final class Tab implements ViewTreeObserver.OnPreDrawListener {
         } else if (data.content == null) {
             panel.showNoData();
         } else {
+            panel.setPeriod(title() + ", " + ago());
             panel.show(data.content);
         }
     }

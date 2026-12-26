@@ -26,6 +26,12 @@ final class Source {
     private static final String BLOCKS =
             "/data/oplus/os/battery/oplus_battery_stats/screenactive/";
 
+    private static final String ACTIONS =
+            "/data/oplus/os/battery/oplus_battery_stats/systemtime/poweraction";
+    /** Two weeks of half-hour blocks. */
+    private static final int HISTORY = 14 * 48;
+    private static final int CHARGES = 5;
+
     /** One loaded state of the tab. */
     static final class Data {
         /** The stock header already describes the last charge to 100 %. */
@@ -49,6 +55,33 @@ final class Source {
         finder = Finder.find(context.getClassLoader());
         L.i("query " + finder.query.getDeclaringClass().getName() + "."
                 + finder.query.getName() + ", apps " + finder.apps.getName());
+        probe();
+    }
+
+    /** Logs which data for later features this phone collects. Counts only. */
+    private void probe() {
+        StringBuilder text = new StringBuilder("probe:");
+        String[] actions = new File(ACTIONS).list();
+        text.append(" actions ").append(actions == null ? "none" : actions.length + " files");
+        File samples = context.getDatabasePath("usage_predict.db");
+        if (samples.exists()) {
+            try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
+                    samples.getPath(), null, SQLiteDatabase.OPEN_READONLY)) {
+                text.append(", samples ").append(
+                        number(db, "SELECT COUNT(*) FROM battery_usage_samples"));
+            } catch (Exception e) {
+                text.append(", samples unreadable");
+            }
+        } else {
+            text.append(", samples none");
+        }
+        Intent battery = context.registerReceiver(
+                null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        text.append(", cycles ").append(battery == null ? "none"
+                : battery.getIntExtra(BatteryManager.EXTRA_CYCLE_COUNT, -1) > 0);
+        text.append(", capacity file ").append(
+                new File("/sys/class/power_supply/battery/batt_fcc").canRead());
+        L.i(text.toString());
     }
 
     Data load() throws Exception {
@@ -89,13 +122,13 @@ final class Source {
                 data.hasPeriod = true;
                 data.start = Period.endOfBlock(fullId, lastId, slot);
             }
-            if (data.hasPeriod) {
-                blocks = Period.blocks(data.start, slot);
-                try (Cursor c = db.rawQuery("SELECT saved_id, MAX(battery_level)"
-                        + " FROM battery_stats_list_v WHERE saved_id > ?"
-                        + " GROUP BY saved_id", new String[] {"" + (lastId - blocks)})) {
-                    while (c.moveToNext()) levels.put(c.getInt(0), c.getInt(1));
-                }
+            if (data.hasPeriod) blocks = Period.blocks(data.start, slot);
+            // Older levels are only for the charge history.
+            int from = Math.min(lastId - blocks, lastId - HISTORY);
+            try (Cursor c = db.rawQuery("SELECT saved_id, MAX(battery_level)"
+                    + " FROM battery_stats_list_v WHERE saved_id > ?"
+                    + " GROUP BY saved_id", new String[] {"" + from})) {
+                while (c.moveToNext()) levels.put(c.getInt(0), c.getInt(1));
             }
         }
 
@@ -117,8 +150,11 @@ final class Source {
                 content.off = total[1];
                 content.used = Period.used(summary);
                 content.apps = apps(sippers);
-                detail = chart(content, lastId, blocks, slot, levels, zone)
-                        + ", apps " + content.apps.size() + "/" + sippers.size();
+                long back = 0;
+                for (Panel.App app : content.apps) back = Math.max(back, app.back);
+                detail = chart(content, lastId, blocks, slot, now, levels, zone)
+                        + ", apps " + content.apps.size() + "/" + sippers.size()
+                        + " longest background " + back / 60_000 + "min";
                 data.content = content;
             }
         }
@@ -131,7 +167,7 @@ final class Source {
         return data;
     }
 
-    private String chart(Panel.Content content, int lastId, int blocks, long slot,
+    private String chart(Panel.Content content, int lastId, int blocks, long slot, long now,
             SparseIntArray levels, TimeZone zone) {
         List<Chart.Block> list = new ArrayList<>();
         long on = 0;
@@ -167,9 +203,24 @@ final class Source {
         }
         list.add(new Chart.Block(slot, current, liveOn, liveOff));
         content.chart = Chart.build(list, charging, zone);
+        content.charging = charging;
+        Stats stats = Stats.of(list, now, charging, content.used, zone);
+        content.stats = stats;
+        List<Stats.Level> history = new ArrayList<>();
+        for (int i = 0; i < levels.size(); i++) {
+            if (levels.keyAt(i) > lastId) continue;
+            history.add(new Stats.Level(Period.endOfBlock(levels.keyAt(i), lastId, slot),
+                    levels.valueAt(i)));
+        }
+        history.add(new Stats.Level(now, current));
+        content.charges = Stats.charges(history, charging, CHARGES);
         return ", bars " + content.chart.bars.size() + "x" + content.chart.step + "h"
                 + " levels " + levels.size() + " missing " + missing
-                + " stored on=" + on + " off=" + off;
+                + " stored on=" + on + " off=" + off
+                + ", drop " + stats.drop + " in " + stats.time / Chart.HOUR + "h"
+                + " shares " + Arrays.toString(stats.shares)
+                + " rates " + Arrays.toString(stats.rates)
+                + " charges " + content.charges.size();
     }
 
     private List<Panel.App> apps(List<?> sippers) throws Exception {
@@ -184,7 +235,10 @@ final class Source {
                 if (app == null) continue;
                 known.put(key, app);
             }
-            result.add(new Panel.App(app.title, summary == null ? "" : summary, app.icon));
+            boolean timed = !"USER".equals(read(sipper, "mDrainType"));
+            result.add(new Panel.App(app.title, summary == null ? "" : summary, app.icon,
+                    timed ? Math.max(0, (Long) read(sipper, "mFGTime")) : 0,
+                    timed ? Math.max(0, (Long) read(sipper, "mBGTime")) : 0));
         }
         return result;
     }
@@ -194,7 +248,7 @@ final class Source {
         String title = (String) read(sipper, "mTitle");
         Drawable icon = (Drawable) read(sipper, "mIcon");
         if (title != null && !title.isEmpty() && icon != null) {
-            return new Panel.App(title, "", icon);
+            return new Panel.App(title, "", icon, 0, 0);
         }
         PackageManager packages = context.getPackageManager();
         ApplicationInfo info = (ApplicationInfo) read(sipper, "mApplicationInfo");
@@ -208,7 +262,7 @@ final class Source {
             }
         }
         return new Panel.App(info.loadLabel(packages).toString().trim(), "",
-                packages.getApplicationIcon(info));
+                packages.getApplicationIcon(info), 0, 0);
     }
 
     private static Object read(Object target, String name) throws Exception {
