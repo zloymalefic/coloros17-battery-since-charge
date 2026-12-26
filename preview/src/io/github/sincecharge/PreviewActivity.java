@@ -17,7 +17,7 @@ public final class PreviewActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        Locale.setDefault(new Locale("ru"));
+        Locale.setDefault(Locale.ENGLISH);
         getActionBar().hide();
         Res res = new Res(this);
         int count = getIntent().getIntExtra("blocks", 48);
@@ -26,7 +26,7 @@ public final class PreviewActivity extends Activity {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackground(res.drawable("card"));
         TextView title = new TextView(this);
-        title.setText("Последняя зарядка до 100 %");
+        title.setText("Last charge to 100%");
         title.setTextSize(18);
         title.setTextColor(res.color("coui_color_primary_neutral"));
         title.setPadding(res.dp(16), res.dp(17), res.dp(16), res.dp(4));
@@ -70,8 +70,8 @@ public final class PreviewActivity extends Activity {
         Drawable icon = getDrawable(android.R.drawable.sym_def_app_icon);
         content.apps = new ArrayList<>();
         for (int i = 1; i <= 8; i++) {
-            content.apps.add(new Panel.App("Приложение " + i,
-                    (30 / i) + ",5%  |  " + (90 / i) + " мин", icon));
+            content.apps.add(new Panel.App("App " + i,
+                    (30 / i) + ".5%  |  " + (90 / i) + " min", icon));
         }
         return content;
     }

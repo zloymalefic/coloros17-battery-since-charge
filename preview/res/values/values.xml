@@ -14,13 +14,13 @@
     <color name="time_curve_theme_bg_color">#92dcff</color>
     <color name="time_curve_theme_fg_color">#3e8bfe</color>
     <color name="time_curve_theme_fg_color2">#67abff</color>
-    <string name="battery_ui_now">Сейчас</string>
-    <string name="battery_ui_power_consumption">Расход заряда батареи</string>
-    <string name="power_curve_screen_on_time">Включенный экран (активно)</string>
-    <string name="power_curve_screen_off_time">Выключенный экран (активно)</string>
-    <string name="app_power_ranking">Расход заряда батареи приложениями</string>
-    <string name="power_curve_more_app">Просмотреть другие приложения</string>
-    <string name="data_collecting">Идет вычисление данных…</string>
-    <string name="one_key_time_hour">%1$d ч</string>
-    <string name="battery_history_minutes_no_seconds">%1$d мин</string>
+    <string name="battery_ui_now">Now</string>
+    <string name="battery_ui_power_consumption">Battery usage</string>
+    <string name="power_curve_screen_on_time">Screen on (active)</string>
+    <string name="power_curve_screen_off_time">Screen off (active)</string>
+    <string name="app_power_ranking">Battery usage by app</string>
+    <string name="power_curve_more_app">View more apps</string>
+    <string name="data_collecting">Calculating data…</string>
+    <string name="one_key_time_hour">%1$d h</string>
+    <string name="battery_history_minutes_no_seconds">%1$d min</string>
 </resources>
