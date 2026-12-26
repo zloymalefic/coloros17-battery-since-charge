@@ -7,7 +7,7 @@ IFS=. read -r a b c <<< "$version"
 code=$((a * 10000 + b * 100 + c))
 sdk=${ANDROID_HOME:?}
 ndk=${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:?}}
-jar=$(ls -d "$sdk"/platforms/android-[0-9]*/android.jar | sort -V | tail -1)
+jar=$(ls -d "$sdk"/platforms/android-[0-9]*/android.jar | grep -vi beta | sort -V | tail -1)
 tools=$(ls -d "$sdk"/build-tools/[0-9]* | sort -V | tail -1)
 clang="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang++"
 echo "platform $jar, build tools $tools, ndk $ndk"
@@ -25,7 +25,7 @@ find build/classes -name '*.class' -print0 | xargs -0 "$tools/d8" --release --mi
 
 { echo '#pragma once'; echo 'alignas(8) static const unsigned char kDex[] = {'
   xxd -i < build/dex/classes.dex; echo '};'; } > build/dex_data.h
-"$clang" -std=c++20 -O2 -Wall -Wextra -fPIC -shared -fvisibility=hidden -fno-exceptions -fno-rtti \
+"$clang" -std=c++20 -O2 -Wall -Wextra -fPIC -shared -fvisibility=hidden -fno-exceptions -fno-rtti -fno-threadsafe-statics \
   -nostdlib++ -Wl,-z,max-page-size=16384 -Wl,--no-undefined -Ibuild -Inative native/main.cpp \
   -llog -s -o build/zip/zygisk/arm64-v8a.so
 
